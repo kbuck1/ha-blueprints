@@ -3,7 +3,7 @@ blueprint:
   description: |
     Rich notifications including timestamps for sensor conditions.
 
-    Version 2026.07.06.1
+    Version 2026.11.21.1
   # Ideas:
   # - DONE: Configurable delay for when to show the notification
   # - DONE: Optionally suppress notifications if home (separate configurable delay?)
@@ -52,6 +52,12 @@ blueprint:
           domain:
             - binary_sensor
             - input_boolean
+    suppression_may_start_late:
+      name: Suppression may start during the delay
+      description: "Also suppress the notification when the suppression entity turns on after the door opens, as long as it does so within the time before notification. The suppression entity must still stay on until the door closes. Useful when the suppression entity reacts more slowly than the door sensor."
+      default: false
+      selector:
+        boolean:
     notify_service:
       name: Notify service
       description: The service that will be called to deliver the notification.
@@ -104,6 +110,7 @@ mode: queued
 trigger_variables:
   disable_entity: !input disable_entity
   minimum_duration: !input minimum_duration
+  suppression_may_start_late: !input suppression_may_start_late
 trigger:
   - platform: state
     # Normal trigger for the door opening.
@@ -127,9 +134,11 @@ conditions:
     # First just check if it's off and short-circuit.
     # Next, if we're executing the door_closed trigger, then check to see if we already sent a door_opened notification and ignore the state of disable_entity.
     # This second condition lets us handle the case where we already notified that the door was opened, and still need to send the update that it's been closed.
+    # With suppression_may_start_late, disable_entity turning on within minimum_duration of the door opening still counts as covering the opening.
     value_template: >
       {% if disable_entity|length > 0 %}
-        {{ is_state(disable_entity, 'off') or (trigger.id == 'door_closed' and states[disable_entity].last_changed > trigger.from_state.last_changed) }}
+        {% set covered_until = trigger.from_state.last_changed + (timedelta(**minimum_duration) if suppression_may_start_late else timedelta(0)) if trigger.id == 'door_closed' else none %}
+        {{ is_state(disable_entity, 'off') or (trigger.id == 'door_closed' and states[disable_entity].last_changed > covered_until) }}
       {% else %}
         true
       {% endif %}
