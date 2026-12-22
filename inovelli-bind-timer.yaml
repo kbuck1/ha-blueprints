@@ -3,7 +3,7 @@ blueprint:
   description: |
     Bind a Home Assistant timer entity to an Inovelli Blue Series switch.
 
-    Version 2026.05.03.1
+    Version 2026.12.21.1
   domain: automation
   input:
     timer_entity:
@@ -258,6 +258,7 @@ action:
                             data:
                               device: !input switch_device
                               LEDnumber_effect: "LED {{ led_count + repeat.index }}"
+                              color: "off"
                               effect: "solid"
                               brightness: 0.0
                               duration: "indefinitely"
@@ -281,6 +282,7 @@ action:
                           data:
                             device: !input switch_device
                             LEDnumber_effect: "LED {{ led_count + 1 }}"
+                            color: "off"
                             effect: "solid"
                             brightness: 0.0
                             duration: "indefinitely"
@@ -382,6 +384,7 @@ action:
                   data:
                     device: !input switch_device
                     LEDnumber_effect: "LED {{ repeat.index }}"
+                    color: "off"
 
       # ==================== BUTTON PRESSES ====================
       - conditions:
